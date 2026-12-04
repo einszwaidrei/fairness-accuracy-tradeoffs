@@ -21,24 +21,24 @@ def create_preprocessor():
     ])
 
 
-def create_logistic_regression():
+def create_logistic_regression(random_state=RANDOM_STATE):
     """Create a logistic regression pipeline."""
     return Pipeline([
         ("preprocessor", create_preprocessor()),
         ("classifier", LogisticRegression(
             max_iter=1000,
-            random_state=RANDOM_STATE,
+            random_state=random_state,
         )),
     ])
 
 
-def create_random_forest():
+def create_random_forest(random_state=RANDOM_STATE):
     """Create a random forest pipeline."""
     return Pipeline([
         ("preprocessor", create_preprocessor()),
         ("classifier", RandomForestClassifier(
             n_estimators=100,
-            random_state=RANDOM_STATE,
+            random_state=random_state,
             n_jobs=-1,
         )),
     ])

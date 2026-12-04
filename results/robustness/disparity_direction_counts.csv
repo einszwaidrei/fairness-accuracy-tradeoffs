@@ -1,0 +1,9 @@
+Model,Strategy,Signed EOD Male Higher,Signed EOD Female Higher,Signed EOD Equal,Signed DPD Male Higher,Signed DPD Female Higher,Signed DPD Equal,Signed FPR Gap Male Higher,Signed FPR Gap Female Higher,Signed FPR Gap Equal
+Logistic Regression,Baseline,10,0,0,10,0,0,10,0,0
+Logistic Regression,Threshold Optimization,5,5,0,10,0,0,10,0,0
+Logistic Regression,Reweighing,0,10,0,10,0,0,9,1,0
+Logistic Regression,ExponentiatedGradient,9,1,0,10,0,0,10,0,0
+Random Forest,Baseline,10,0,0,10,0,0,10,0,0
+Random Forest,Threshold Optimization,5,5,0,10,0,0,10,0,0
+Random Forest,Reweighing,1,9,0,10,0,0,10,0,0
+Random Forest,ExponentiatedGradient,10,0,0,10,0,0,10,0,0

@@ -1,0 +1,7 @@
+Model,Strategy,Accuracy,Balanced Accuracy,EOD,DPD,FPR Gap
+Logistic Regression,Threshold Optimization,0,9,8,10,10
+Logistic Regression,Reweighing,1,0,6,10,10
+Logistic Regression,ExponentiatedGradient,3,4,10,10,10
+Random Forest,Threshold Optimization,0,10,8,8,8
+Random Forest,Reweighing,4,3,7,10,10
+Random Forest,ExponentiatedGradient,6,6,2,1,2

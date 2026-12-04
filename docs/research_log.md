@@ -2,7 +2,7 @@
 
 ## Purpose
 
-This log documents how my Fairness–Accuracy Trade-offs project developed, from the initial baselines to the final comparison of eight model-strategy configurations.
+This log documents how my Fairness–Accuracy Trade-offs project developed, from the initial baselines to the final evaluation, repeated experiments, and analysis of group disparities.
 
 I reconstructed it from my earlier notebooks after reorganizing the repository. The final notebooks show what I implemented, but they don't fully capture the intermediate results or the reasoning behind some of the methodological choices. I wanted to preserve that context without keeping multiple outdated versions of the same experiments in the main repository.
 
@@ -12,9 +12,7 @@ This is a retrospective account, not a day-by-day laboratory diary.
 
 I started with two classifiers, Logistic Regression and Random Forest, using the ACSIncome task from the 2018 American Community Survey for Illinois.
 
-I used a stratified 60/20/20 train-validation-test split with random seed 42. Before testing mitigation strategies, I needed a consistent way to compare predictive performance and group fairness.
-
-I tracked five metrics:
+I used a stratified 60/20/20 train-validation-test split with random seed 42 and tracked five metrics:
 
 - Accuracy
 - Balanced Accuracy
@@ -26,13 +24,11 @@ I chose absolute EOD as the primary fairness metric. It measures the absolute di
 
 I kept DPD and the FPR gap as secondary metrics because I didn't want to evaluate fairness through a single number. Different metrics capture different types of disparities, and improving one does not necessarily improve the others.
 
-The baseline experiments gave me a reference point for evaluating whether subsequent mitigation methods actually changed these outcomes.
-
 ## 2. Reweighing: An Unexpected Result
 
 Reweighing was the first mitigation strategy I evaluated. It changes the importance of training examples by assigning sample weights based on the relationship between the sensitive attribute and the target label.
 
-The early validation results were particularly interesting because Logistic Regression and Random Forest responded differently.
+The two classifiers responded differently in the initial validation experiments.
 
 | Model | Metric | Baseline | Reweighing |
 |---|---|---:|---:|
@@ -47,15 +43,13 @@ The early validation results were particularly interesting because Logistic Regr
 
 For Logistic Regression, reweighing reduced DPD and the FPR gap, but EOD increased from 0.0215 to 0.0349. Random Forest showed a different pattern: all three measured fairness gaps decreased.
 
-This was one of the most useful intermediate findings. Reweighing could improve some aspects of group fairness while worsening another, even within the same model.
+What stood out to me was that the same method could improve one fairness metric while worsening another, and that its effects differed between classifiers.
 
-It also made me more cautious about treating a mitigation algorithm as inherently fairer. The outcome depends on which metric matters and which classifier is being evaluated.
-
-These were preliminary validation-set results, not the final held-out test results. I retained them here because they help explain why the later evaluation considered multiple fairness metrics rather than reporting EOD alone.
+These were preliminary validation-set results, not the final held-out test results. I kept them here because they show why reporting EOD alone would have given an incomplete picture.
 
 ## 3. Adding Threshold Optimization
 
-After reweighing, I added Fairlearn's `ThresholdOptimizer` to compare a postprocessing approach with the training-data intervention used by reweighing.
+After reweighing, I added Fairlearn's `ThresholdOptimizer` to test a method that operates after model training.
 
 The experiment used:
 
@@ -64,13 +58,11 @@ The experiment used:
 - Threshold fitting on the validation split
 - A separate held-out test split for final evaluation
 
-The distinction between these approaches matters. Reweighing modifies the training process through sample weights, while threshold optimization changes how a trained model's scores are converted into predictions.
+Unlike reweighing, which changes the training process through sample weights, threshold optimization changes how a trained model's scores are converted into predictions.
 
 I also had to account for a practical limitation: group-specific threshold optimization uses the sensitive attribute at prediction time. That may not be feasible or appropriate in every deployment setting, particularly when access to sensitive information is restricted.
 
-This made the comparison more interesting than simply asking which method produced the lowest EOD. A method can look attractive in an experiment while introducing additional requirements for a real application.
-
-## 4. Extending the Comparison to Exponentiated Gradient
+## 4. Adding Exponentiated Gradient
 
 An earlier version of the final-evaluation notebook compared six configurations: Baseline, Reweighing, and Threshold Optimization for each of the two classifiers.
 
@@ -84,17 +76,15 @@ This brought the total to eight configurations and allowed me to compare three d
 - **Postprocessing:** Threshold Optimization
 - **In-processing:** Exponentiated Gradient
 
-I considered this a useful extension because the methods intervene at different stages of the modeling pipeline. Comparing them under the same experimental setup provides a broader view of the available trade-offs.
+I wanted to compare methods that intervene at different stages of the modeling pipeline under the same experimental conditions.
 
 ## 5. Consolidating the Final Evaluation
 
 Once all four strategies were implemented for both classifiers, I consolidated the results into a common evaluation workflow.
 
-The final comparison included accuracy, balanced accuracy, EOD, DPD, and false positive rate gaps on the held-out test set.
+I evaluated all five metrics on the held-out test set, calculated bootstrap confidence intervals for accuracy and EOD, and performed an accuracy-versus-EOD Pareto analysis.
 
-I also added bootstrap confidence intervals for accuracy and EOD, followed by an accuracy-versus-EOD Pareto analysis.
-
-One result worth highlighting is Random Forest with Exponentiated Gradient. Its test EOD increased from 0.0180 for the baseline to 0.0279 after mitigation.
+ Random Forest with Exponentiated Gradient had a higher test EOD than its baseline (0.0279 compared with 0.0180), despite the fairness constraint.
 
 In other words, adding a fairness constraint did not automatically produce a better outcome on the primary fairness metric.
 
@@ -106,27 +96,28 @@ The bootstrap analysis also helped me distinguish observed differences from stro
 
 Similarly, the Pareto frontier identifies nondominated configurations among the evaluated results. It is a descriptive comparison, not proof that those configurations would remain optimal on other datasets.
 
+## 6. Testing Robustness Across Random Seeds
 
-## Lessons Learned
+At this point, all final results came from a single data split. The bootstrap intervals described uncertainty on the held-out test set, but they did not tell me how much the results depended on that particular split.
 
-Looking back at the experiments, four lessons stand out.
+I therefore repeated the experiments across ten random seeds (42–51), keeping the experimental protocol unchanged. This produced 80 model-strategy evaluations.
 
-**1. Fairness metrics are not interchangeable.**
+Three patterns stood out:
 
-The early reweighing results made this particularly clear. A method can reduce demographic parity differences while increasing equal opportunity differences. Reporting only one metric can hide important changes elsewhere.
+- Threshold Optimization achieved the lowest mean EOD for both classifiers, although it consistently reduced accuracy.
+- Reweighing reduced DPD and the FPR gap in all 20 model-seed comparisons against the corresponding baselines.
+- Exponentiated Gradient improved EOD for Logistic Regression in all ten runs, but for Random Forest in only two.
 
-**2. The underlying classifier matters.**
+The repeated experiments showed that the difference between the two classifiers under Exponentiated Gradient was not limited to the original split.
 
-The same mitigation strategy did not produce identical effects for Logistic Regression and Random Forest. I would be cautious about generalizing the effectiveness of a mitigation method from a single model.
+Since the data partitions overlap across seeds, I treated these runs as a robustness check rather than independent statistical replications.
 
-**3. Small differences need careful interpretation.**
+## 7. Examining the Direction of Group Disparities
 
-Some configurations differed by only a few thousandths in accuracy or EOD. Bootstrap intervals help describe uncertainty, but they do not remove every limitation of comparing models on a single dataset and split.
+Until this point, I had mainly worked with absolute fairness gaps. I could see how large a disparity was, but not which group had the higher rate.
 
-**4. There is no universally best mitigation strategy.**
+I extended the analysis to include signed differences in true positive rates, selection rates, and false positive rates, calculated as the male group rate minus the female group rate.
 
-The appropriate choice depends on the fairness objective, predictive performance requirements, the consequences of different prediction errors, and deployment constraints.
+Reweighing reversed the direction of the baseline TPR disparity in 19 out of 20 model-seed comparisons. The male group also had a higher selection rate in all 80 evaluations, even after mitigation.
 
-The project also has clear boundaries. All experiments used one ACSIncome task, one state, one year, and a limited set of models and mitigation configurations. The results provide evidence about these particular experiments, not a general ranking of fairness algorithms.
-
-My main takeaway is that fairness mitigation is not simply about making a metric smaller. It requires understanding what that metric represents, what changes elsewhere in the system, and whether the resulting trade-off makes sense for the intended application.
+Looking only at absolute gaps, I would have missed the reversals in TPR disparities.

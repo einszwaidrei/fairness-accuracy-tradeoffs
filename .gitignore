@@ -22,4 +22,4 @@ notebooks/data/
 # Ignore other CSV files, but retain research results
 *.csv
 !results/
-!results/*.csv
+!results/**/*.csv
