@@ -1,4 +1,4 @@
-# Fairness–Accuracy Trade-offs in Machine Learning
+# Fairness–Accuracy Trade-offs Across Models and Mitigation Strategies
 
 **An empirical comparison of bias mitigation strategies on ACSIncome**
 
